@@ -65,6 +65,7 @@
       .x-explainer-trigger-wrap {
         display: inline-flex;
         align-items: center;
+        flex-shrink: 0;
         margin-left: 6px;
       }
       .x-explainer-trigger-btn {
@@ -96,14 +97,25 @@
     document.head.appendChild(style);
   }
 
-  function injectButtonIntoArticle(article) {
-    if (!article || article.getAttribute(BTN_ATTR) === '1') return;
+  function isNestedArticle(article) {
+    return Boolean(article?.parentElement?.closest('article'));
+  }
 
-    const actionGroups = article.querySelectorAll('[role="group"]');
-    const actionBar = actionGroups[actionGroups.length - 1];
+  function findActionBar(article) {
+    const groups = Array.from(article.querySelectorAll('[role="group"]')).filter(
+      (el) => el.closest('article') === article
+    );
+    return groups[groups.length - 1] || null;
+  }
+
+  function injectButtonIntoArticle(article) {
+    if (!article || isNestedArticle(article) || article.getAttribute(BTN_ATTR) === '1') return;
+
+    const actionBar = findActionBar(article);
     if (!actionBar) return;
 
     article.setAttribute(BTN_ATTR, '1');
+    if (actionBar.querySelector('.x-explainer-trigger-wrap')) return;
 
     const wrap = document.createElement('div');
     wrap.className = 'x-explainer-trigger-wrap';
@@ -125,7 +137,7 @@
   }
 
   function scanTweets() {
-    const articles = document.querySelectorAll(`article[data-testid="tweet"]:not([${BTN_ATTR}="1"])`);
+    const articles = document.querySelectorAll(`article:not([${BTN_ATTR}="1"])`);
     articles.forEach(injectButtonIntoArticle);
   }
 
